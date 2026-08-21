@@ -19,3 +19,38 @@ body {
 h1 {
     color: #00ff00;
 }
+
+.corner-links {
+    position: fixed;
+    top: 12px;
+    right: 16px;
+}
+
+.corner-links a {
+    color: #00cc00;
+    text-decoration: none;
+    letter-spacing: 1px;
+    border: 1px solid #005000;
+    border-radius: 3px;
+    padding: 2px 9px;
+}
+
+.corner-links a:hover {
+    color: #aaffaa;
+    border-color: #00ff00;
+    text-shadow: 0 0 5px #00ff00;
+}
+
+.companion {
+    margin: 18px auto 30px;
+    color: #00aa00;
+}
+
+.companion a {
+    color: #00ff00;
+}
+
+.companion a:hover {
+    color: #aaffaa;
+    text-shadow: 0 0 5px #00ff00;
+}

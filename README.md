@@ -7,6 +7,8 @@
 
 These Python scripts converts binary strings into human-readable text and text to binary. The python3 scripts are designed to work seamlessly as command-line interfaces with seperate standalone javascipt conversion from index.html script.js and style.css UI integration with **xterm.js**.
 
+**Companion project:** [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — a draggable, tiltable 3D binary clock Web Component that reads the time in the same 8-bit, space-separated dialect this converter speaks (with BCD and decimal views, alarms, a world clock, and blocktime). Decode a clock row by hand, then paste it here to check yourself.
+
 ## 🚀 Features
 
 - Converts **space-separated binary strings** into text.
