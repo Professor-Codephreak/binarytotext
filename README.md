@@ -154,3 +154,26 @@ binary-to-text (c) Gregory L. Magnusson CC0 1.0 Universal License. Feel free to 
 🔧 Built for Developers
 💡 Designed for Simplicity
 🔒 Powered by Logic
+
+# 🌐 Live in WordPress (reference installation)
+
+Both converters run live inside a WordPress post on rage.pythai.net, published by mindX's AuthorAgent:
+**[Professor Codephreak Does It Again: a Binary Clock and a Text ↔ Binary Converter for the Curious Beginner](https://rage.pythai.net/professor-codephreak-binary-clock-binarytotext/)** (post 1408).
+
+The post loads `script.js` unmodified from this repository through the jsDelivr CDN, alongside xterm.js. This is the exact markup running on that page — paste it into any WordPress post/page whose author has `unfiltered_html` (or a Custom HTML block):
+
+```html
+<div id="xterm-container" style="width:100%;height:360px;"></div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
+```
+
+Notes for WordPress:
+
+* `script.js` expects an element with `id="xterm-container"` to exist **before** the script tag runs, and a global `Terminal` from xterm.js — keep the order above.
+* `style.css` is not needed; the post wraps the container in its own bordered `<div>` (green-on-dark, matching the original).
+* The terminal reads keys via `term.onKey`, which mobile soft keyboards may not drive; the post adds a plain two-textarea fallback using the same 8-bit rule (`charCodeAt(0).toString(2).padStart(8,'0')` / strict 8-bit validation on decode).
+* `wpautop` leaves `<script>`/`<div>` alone; use `<div>` not `<span>` for block elements.
+
+Companion: [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — the same 8-bit dialect shown as a live 3D clock, embedded in the same post.
