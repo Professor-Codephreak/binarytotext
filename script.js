@@ -19,7 +19,7 @@ const showWelcomeMessage = () => {
     term.writeln("Text ↔ Binary Converter");
     term.writeln("Type 'text2bin yourtexthere' to convert text to binary.");
     term.writeln("Type 'bin2text putbinaryhere' to convert binary to text.");
-    term.writeln("Type help for available commands.");
+    term.writeln("Type 'help' for available commands, 'exit' to clear the screen.");
     term.writeln("---------------------------------------------------");
     term.prompt();
 };
@@ -109,13 +109,23 @@ function processCommand(input) {
             break;
 
         case 'help':
+        case '?':
             displayHelp();
             break;
 
+        // Leaving help (or any output) means getting a clean prompt back.
+        case 'exit':
+        case 'quit':
+        case 'q':
+        case 'back':
         case 'clear':
+        case 'cls':
             term.clear();
             showWelcomeMessage();
             break;
+
+        case '':
+            break; // bare Enter: just a new prompt
 
         default:
             term.writeln(`⚠️ Unknown command: '${command}'`);
@@ -145,7 +155,10 @@ function displayHelp() {
     term.writeln("Commands:");
     term.writeln("  text2bin <text>   → Convert text to binary");
     term.writeln("  bin2text <binary> → Convert binary to text");
-    term.writeln("  clear             → Clear the terminal");
+    term.writeln("  help / ?          → Show this help");
+    term.writeln("  exit / q / clear  → Leave help, clear the screen (or Ctrl+L)");
+    term.writeln("");
+    term.writeln("Type 'exit' to leave help and get a clean prompt.");
 }
 
 // Text to Binary
