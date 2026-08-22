@@ -290,7 +290,7 @@ Essentials:
 * **Order is fixed:** container → xterm.js → `script.js`. The script runs on load and needs both the global `Terminal` and `id="xterm-container"` to exist already. A missing container is the usual cause of "the converter disappeared".
 * **Give the container a height**, or it collapses to nothing.
 * `style.css` is not needed — wrap the container in your own bordered `<div>` for the green terminal frame.
-* Soft keyboards may not drive `term.onKey`; the reference post adds a plain two-textarea fallback using the same 8-bit rule.
+* Soft keyboards may not drive `term.onKey`; the reference post adds a plain single-field fallback using the same 8-bit rule — one textarea, two buttons (`text → binary`, `binary → text`), converting in place so the input is the output.
 
 **[WORDPRESS.md](WORDPRESS.md) has the full guide** — `unfiltered_html` and KSES, `wpautop`, embedding the BinaryClock widgets alongside this terminal, pinning a commit so a push can't change your published page, verification snippets, and a troubleshooting table.
 
