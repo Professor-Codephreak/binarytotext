@@ -33,9 +33,15 @@ const clearScreen = () => term.write('\x1b[2J\x1b[3J\x1b[H');
 let commandBuffer = "";
 let busy = false;   // a conversion is running: ignore keys so output can't be corrupted
 
-// Auto-scroll Terminal
+// Auto-scroll Terminal. Scrolling is cosmetic, so it must never throw: a host
+// page's own scroll handlers can blow up (a WordPress theme's jQuery does),
+// and an exception here would otherwise strand the prompt mid-command.
 function autoScroll() {
-    term.scrollToBottom();
+    try {
+        term.scrollToBottom();
+    } catch (e) {
+        /* host page scroll handler failed; the output is already written */
+    }
 }
 
 // Loading Animation — runs on its own line and erases itself, so whatever the
@@ -165,9 +171,12 @@ function handleTextToBinary(text, done) {
         return done();
     }
     showLoading(() => {
-        term.writeln(`Binary: ${textToBinary(text)}`);
-        autoScroll();
-        done();
+        try {
+            term.writeln(`Binary: ${textToBinary(text)}`);
+            autoScroll();
+        } finally {
+            done();   // the prompt comes back no matter what
+        }
     });
 }
 
@@ -179,11 +188,14 @@ function handleBinaryToText(binary, done) {
         return done();
     }
     showLoading(() => {
-        const result = binaryToText(binary);
-        // An error is its own message; don't label it as decoded text.
-        term.writeln(result.startsWith("⚠️") ? result : `Text: ${result}`);
-        autoScroll();
-        done();
+        try {
+            const result = binaryToText(binary);
+            // An error is its own message; don't label it as decoded text.
+            term.writeln(result.startsWith("⚠️") ? result : `Text: ${result}`);
+            autoScroll();
+        } finally {
+            done();   // the prompt comes back no matter what
+        }
     });
 }
 
