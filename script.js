@@ -1,6 +1,8 @@
 // Initialize Terminal
+// cursorBlink stays off: xterm's own blink is a brisk ~1.2s square wave. We
+// blink it ourselves at a slower, calmer cadence in injectStyles() below.
 const term = new Terminal({
-    cursorBlink: true,
+    cursorBlink: false,
     theme: {
         background: '#1e1e1e',
         foreground: '#00ff00',
@@ -8,7 +10,107 @@ const term = new Terminal({
     fontSize: 16
 });
 
-term.open(document.getElementById('xterm-container'));
+const container = document.getElementById('xterm-container');
+term.open(container);
+
+// --- Presentation: slow cursor + the copy affordance -------------------
+function injectStyles() {
+    if (document.getElementById('bt-terminal-style')) return;
+    const style = document.createElement('style');
+    style.id = 'bt-terminal-style';
+    style.textContent = `
+        /* A 2s cycle that dims rather than disappears — legible, not twitchy. */
+        .xterm .xterm-cursor-block,
+        .xterm .xterm-cursor.xterm-cursor-block {
+            animation: bt-cursor 2s steps(1, end) infinite;
+        }
+        @keyframes bt-cursor {
+            0%, 55%      { opacity: 1; }
+            55.01%, 100% { opacity: 0.18; }
+        }
+        .bt-copy {
+            position: absolute;
+            top: 8px;
+            right: 10px;
+            z-index: 5;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            letter-spacing: 1px;
+            color: #00ff00;
+            background: rgba(0, 24, 0, 0.85);
+            border: 1px solid #00aa00;
+            border-radius: 3px;
+            padding: 3px 10px;
+            cursor: pointer;
+            opacity: 0.85;
+            transition: opacity .2s, color .2s, border-color .2s;
+        }
+        .bt-copy:hover { opacity: 1; color: #aaffaa; border-color: #00ff00; }
+        .bt-copy[hidden] { display: none; }
+        .bt-copy.copied { color: #aaffaa; border-color: #aaffaa; }
+    `;
+    document.head.appendChild(style);
+}
+injectStyles();
+
+let lastOutput = "";   // the most recent conversion result, for COPY
+let copyBtn = null;
+
+function ensureCopyButton() {
+    if (copyBtn || !container) return;
+    // Anchor to the terminal box itself, not its parent: on a bare demo page
+    // the parent is <body>, which would fling the button to the page corner.
+    const host = container;
+    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+    copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'bt-copy';
+    copyBtn.textContent = 'COPY';
+    copyBtn.title = "Copy the last result (or type 'copy')";
+    copyBtn.hidden = true;
+    copyBtn.addEventListener('click', (e) => { e.preventDefault(); copyLastOutput(); });
+    host.appendChild(copyBtn);
+}
+ensureCopyButton();
+
+/** Remember a result and reveal the COPY button. */
+function setLastOutput(text) {
+    lastOutput = text || "";
+    if (copyBtn) {
+        copyBtn.hidden = !lastOutput;
+        copyBtn.textContent = 'COPY';
+        copyBtn.classList.remove('copied');
+    }
+}
+
+/** Copy the last result; returns true on success. Falls back for older browsers. */
+async function copyLastOutput() {
+    if (!lastOutput) return false;
+    let ok = false;
+    try {
+        await navigator.clipboard.writeText(lastOutput);
+        ok = true;
+    } catch (e) {
+        try {                              // clipboard API blocked (http, permissions)
+            const ta = document.createElement('textarea');
+            ta.value = lastOutput;
+            ta.setAttribute('readonly', '');
+            ta.style.cssText = 'position:absolute;left:-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            ok = document.execCommand('copy');
+            document.body.removeChild(ta);
+        } catch (e2) { ok = false; }
+    }
+    if (copyBtn) {
+        copyBtn.textContent = ok ? 'COPIED' : 'CTRL+C';
+        copyBtn.classList.toggle('copied', ok);
+        setTimeout(() => {
+            if (!copyBtn.hidden) { copyBtn.textContent = 'COPY'; copyBtn.classList.remove('copied'); }
+        }, 1200);
+    }
+    return ok;
+}
 
 // Command History
 let history = [];
@@ -105,6 +207,7 @@ term.onKey(e => {
     } else if (ev.ctrlKey && ev.key === 'l') {
         clearScreen();
         showWelcomeMessage();
+        setLastOutput("");
         commandBuffer = "";
         term.prompt();
     } else if (ev.key.length === 1) {
@@ -132,6 +235,21 @@ function processCommand(input, done) {
         case 'bin2text':
             return handleBinaryToText(content, done);
 
+        case 'copy':
+        case 'yank':
+            term.write("\r\n");
+            if (!lastOutput) {
+                term.writeln("⚠️ Nothing to copy yet — run a conversion first.");
+                break;
+            }
+            copyLastOutput().then((ok) => {
+                term.writeln(ok ? "✓ Copied the last result to the clipboard."
+                                : "⚠️ Clipboard blocked — select the line and press Ctrl+C.");
+                autoScroll();
+                done();
+            });
+            return;   // async: done() fires in the callback
+
         case 'help':
         case '?':
             term.write("\r\n");
@@ -147,6 +265,7 @@ function processCommand(input, done) {
         case 'cls':
             clearScreen();
             showWelcomeMessage();
+            setLastOutput("");
             break;
 
         case '':
@@ -172,7 +291,9 @@ function handleTextToBinary(text, done) {
     }
     showLoading(() => {
         try {
-            term.writeln(`Binary: ${textToBinary(text)}`);
+            const binary = textToBinary(text);
+            term.writeln(`Binary: ${binary}`);   // the result gets a line of its own
+            setLastOutput(binary);               // ...and the COPY button
             autoScroll();
         } finally {
             done();   // the prompt comes back no matter what
@@ -190,8 +311,10 @@ function handleBinaryToText(binary, done) {
     showLoading(() => {
         try {
             const result = binaryToText(binary);
+            const failed = result.startsWith("⚠️");
             // An error is its own message; don't label it as decoded text.
-            term.writeln(result.startsWith("⚠️") ? result : `Text: ${result}`);
+            term.writeln(failed ? result : `Text: ${result}`);
+            setLastOutput(failed ? "" : result);   // nothing to copy from an error
             autoScroll();
         } finally {
             done();   // the prompt comes back no matter what
@@ -203,6 +326,7 @@ function displayHelp() {
     term.writeln("Commands:");
     term.writeln("  text2bin <text>   → Convert text to binary");
     term.writeln("  bin2text <binary> → Convert binary to text");
+    term.writeln("  copy              → Copy the last result (or click COPY)");
     term.writeln("  help / ?          → Show this help");
     term.writeln("  exit / q / clear  → Leave help, clear the screen (or Ctrl+L)");
     term.writeln("");

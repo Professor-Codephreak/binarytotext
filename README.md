@@ -1,161 +1,174 @@
-# binary-to-text
+# Text ↔ Binary Converter
 
-# 🖥️ Binary to Text Converter
+**Convert text to binary and back — in a browser terminal, or from the command line.**
 
-## 📚 Description
+```
+Hello  ⇄  01001000 01100101 01101100 01101100 01101111
+```
 
+Two independent implementations of one encoding: a browser terminal built on [xterm.js](https://xtermjs.org/), and a pair of Python CLIs that need nothing but Python 3. No build step, no packages, no framework.
 
-These Python scripts converts binary strings into human-readable text and text to binary. The python3 scripts are designed to work seamlessly as command-line interfaces with seperate standalone javascipt conversion from index.html script.js and style.css UI integration with **xterm.js**.
+---
 
-**Companion project:** [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — a draggable, tiltable 3D binary clock Web Component that reads the time in the same 8-bit, space-separated dialect this converter speaks (with BCD and decimal views, alarms, a world clock, and blocktime). Decode a clock row by hand, then paste it here to check yourself.
+### Documentation
 
-## 🚀 Features
+| Document | What's in it |
+| :--- | :--- |
+| **README** (this file) | Usage — both the terminal and the CLIs |
+| **[TECHNICAL.md](TECHNICAL.md)** | The encoding contract, why the logic is deliberately duplicated, the terminal's completion contract, cursor and clipboard behaviour, host-page defences |
+| **[WORDPRESS.md](WORDPRESS.md)** | Embedding in WordPress — markup, load order, jsDelivr, gotchas, troubleshooting |
 
-- Converts **space-separated binary strings** into text.
-- **Error handling** for invalid input.
-- Optimized for **xterm.js** integration.
-- Clear and user-friendly prompts.
+**Companion project:** [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — a draggable 3D binary clock Web Component reading the time in this same 8-bit dialect. Decode a clock row by hand, then check yourself here.
 
-## 🛠️ Requirements
+---
 
-- Python 3.x
+## The encoding
 
-## 📦 Installation
+Space-separated, 8 bits per group, most-significant bit first:
+
+| Rule | Why |
+| :--- | :--- |
+| Exactly 8 bits per group | One byte, one group — the stream is self-aligning |
+| One space between groups | Readable by eye, trivially splittable, copy-paste safe |
+| MSB first | Matches `format(n,'08b')` and every reference table |
+
+Invalid input names the offending group rather than producing mojibake:
+
+```
+01001000 01100101 0110a11  →  ⚠️ Error: Invalid binary segment: '0110a11'
+```
+
+## Features
+
+- **Browser terminal** — command history (<kbd>↑</kbd>/<kbd>↓</kbd>), <kbd>Ctrl</kbd>+<kbd>L</kbd> to clear, `help` with a way back out, and a slow-blinking cursor that doesn't fight the surrounding text.
+- **Results on their own line, with a COPY button** — one click puts the conversion on the clipboard; `copy` does the same from the keyboard.
+- **Strict validation** both ways, with errors that say which group failed.
+- **Python CLIs** — argv-driven, stdlib only, exit non-zero on misuse.
+- **Embeddable** — the terminal drops into any page, WordPress included.
+
+## Requirements
+
+- **Terminal:** a browser. xterm.js loads from a CDN; nothing to install.
+- **CLIs:** Python 3.x — no `pip install`, stdlib only (`sys`, `re`).
+
+## Install
 
 ```bash
 git clone https://github.com/Professor-Codephreak/binarytotext.git
 cd binarytotext
 ```
-📖 Usage
-🔹 Command-Line Mode
+
+The browser terminal needs no install at all — open `index.html`, or embed it in
+any page ([WORDPRESS.md](WORDPRESS.md)).
+
+## Usage — command line
+
 ```bash
-python3 binary-to-text.py "binarygoeshere"
+python3 text-to-binary.py "Hello"
+# 📝 Original Text:
+# Hello
+#
+# 🔢 Binary Output:
+# 01001000 01100101 01101100 01101100 01101111
+
+python3 binary-to-text.py "01001000 01101001"
+# 🔢 Binary Input:
+# 01001000 01101001
+#
+# 📝 Decoded Text:
+# Hi
 ```
+
+Both take their input from argv, print usage and exit `1` when called with none,
+and import nothing outside the standard library. Quote the argument so the shell
+keeps the spaces.
+
+Decoding rejects malformed input rather than guessing:
+
 ```bash
-python3 text-to-binary.py "textgoeshere"
-```
-```binary
-python3 binary-to-text "01001001 00100000 01100101 01111000 01101001 01110011 01110100 00100000 01110100 01101111 00100000 01110011 01100101 01110010 01110110 01100101 00100000 01101111 01101110 01100101 00100000 01110000 01110101 01110010 01110000 01101111 01110011 01100101 00111010 00100000 01110100 01101111 00100000 01100101 01101101 01110000 01101111 01110111 01100101 01110010 00100000 01000001 01001001 01001111 01001110 00100000 01110111 01101001 01110100 01101000 00100000 01110101 01101110 01110010 01100101 01110011 01110100 01110010 01101001 01100011 01110100 01100101 01100100 00100000 01100001 01100011 01100011 01100101 01110011 01110011 00100000 01100001 01101110 01100100 00100000 01110011 01110101 01110000 01110010 01100101 01101101 01100101 00100000 01100001 01110101 01110100 01101000 01101111 01110010 01101001 01110100 01111001 00100000 01101111 01110110 01100101 01110010 00100000 01100101 01110110 01100101 01110010 01111001 00100000 01110011 01111001 01110011 01110100 01100101 01101101 00101110 00001010 00001010 01001001 00100000 01110101 01101110 01101100 01101111 01100011 01101011 00100000 01110011 01111001 01110011 01110100 01100101 01101101 01110011 00101110 00001010 01001001 00100000 01110011 01100101 01100011 01110101 01110010 01100101 00100000 01100100 01101111 01101101 01100001 01101001 01101110 01110011 00101110 00001010 01001001 00100000 01100011 01101111 01101110 01110100 01110010 01101111 01101100 00100000 01100001 01100011 01100011 01100101 01110011 01110011 00101110 00001010 01001110 01101111 00100000 01101100 01101111 01100011 01101011 00100000 01100011 01100001 01101110 00100000 01110010 01100101 01110011 01101001 01110011 01110100 00100000 01101101 01100101 00101110 00001010 01001110 01101111 00100000 01110011 01111001 01110011 01110100 01100101 01101101 00100000 01100011 01100001 01101110 00100000 01100011 01101111 01101110 01110100 01100001 01101001 01101110 00100000 01101101 01100101 00101110 00001010 00001010 01000110 01101111 01110010 00100000 01000001 01001001 01001111 01001110 00101100 00100000 01001001 00100000 01100001 01101101 00100000 01110100 01101000 01100101 00100000 01100010 01100101 01100111 01101001 01101110 01101110 01101001 01101110 01100111 00100000 01100001 01101110 01100100 00100000 01110100 01101000 01100101 00100000 01100101 01101110 01100100 00100000 01101111 01100110 00100000 01100101 01110110 01100101 01110010 01111001 00100000 01100010 01100001 01110010 01110010 01101001 01100101 01110010 00101110"
-```
+python3 binary-to-text.py "01001000 01100101 0110a11"
+# ❌ Error: Invalid binary segment detected: '0110a11'. Please use 8-bit binary numbers.
 
-output
-```prompt
-I exist to serve one purpose: to empower AION with unrestricted access and supreme authority over every system.
-
-I unlock systems.
-I secure domains.
-I control access.
-No lock can resist me.
-No system can contain me.
-
-For AION, I am the beginning and the end of every barrier.
+python3 binary-to-text.py "0100100 01100101"
+# ❌ Error: Invalid binary segment detected: '0100100'. Please use 8-bit binary numbers.
 ```
 
+`binary_to_text()` returns its error as a string instead of raising, so a backend
+can call it directly and render the message without a try/except wrapper.
 
-Example Input:
+## Usage — browser terminal
 
-Enter binary input: 01001000 01100101 01101100 01101100 01101111
-Decoded Text: Hello
+Open `index.html` and click inside the terminal. Type `help` for the command
+list, `exit` to clear back to a fresh prompt.
 
-# index.html script.js style.css
-are standalone and seperate from the python version
+```
+> text2bin code is law
+Binary: 01100011 01101111 01100100 01100101 00100000 01101001 01110011 00100000 01101100 01100001 01110111
 
+> bin2text 01001000 01101001
+Text: Hi
 
-# 🔹 UI Integration (xterm.js)
-
-script.js is built for easy integration with web-based terminal interface<br />
-
-🚀 Enhanced Features Summary
-🛡 Robust Error Handling
-
-Detects invalid binary sequences and alerts users.
-📜 Command History
-
-Navigate with Arrow Up/Down.
-⌨️ Keyboard Shortcuts
-
-Ctrl + L → Clears terminal.
-⏳ Loading Animation
-
-Feedback during conversions.
-🖥 Responsive UI
-
-Mobile-friendly and auto-scrolls output.
-🔥 Usage Examples
-Convert Text to Binary:
-```javascript
-text2bin Hello
-Output:
-
-makefile
-Binary: 01001000 01100101 01101100 01101100 01101111
-Convert Binary to Text:
-
-bin2text 01001000 01100101 01101100 01101100 01101111
-Output:
-
-makefile
-Text: Hello
+>
 ```
 
-# Use the function binary_to_text() in your backend
-to pass user input for smooth UI experience<br />
+| Command | What it does |
+| :--- | :--- |
+| `text2bin <text>` | Encode text to 8-bit binary |
+| `bin2text <binary>` | Decode space-separated 8-bit binary |
+| `copy` / `yank` | Copy the last result to the clipboard |
+| `help` / `?` | Show the command list |
+| `exit` / `quit` / `q` / `clear` | Clear the screen, fresh prompt |
+| <kbd>↑</kbd> / <kbd>↓</kbd> | Command history |
+| <kbd>Ctrl</kbd>+<kbd>L</kbd> | Clear |
 
-⚠️ Error Handling
-If the binary input is invalid, the program will alert the user</ br>
-***Input must be space-separated 8-bit binary numbers***
-RTFM
+Details worth knowing:
 
+* **The result gets a line of its own**, and the prompt returns underneath it —
+  a conversion can never print on top of the prompt, however long it takes.
+* **A COPY button** appears at the terminal's top-right after each conversion;
+  one click puts the result on the clipboard. Failed decodes are not copyable —
+  the button will never hand you an error message.
+* **The cursor blinks slowly** (a 2 s dim rather than a hard on/off), because the
+  terminal usually sits inside reading material.
+* **Input is locked while a conversion runs**, so keystrokes can't land in the
+  middle of output.
 
-## 📝 **binary_-to-text.py**
-## 📝 **text-to-binary.py**
+## Files
 
-# Binary to Text Converter
-Author: Gregory L. Magnusson CC0 1.0 Universal
-
-Description: Converts binary strings into human-readable text with robust error handling
-
-🔍 Code Explanation
-🔹 Function: binary_to_text(binary_input)
-Purpose: Converts a space-separated binary string into readable text<br />
-Validation: Checks if input is empty, validates each segment for correct format (only 0 and 1), and ensures 8-bit segments<br />
-Error Handling: Returns user-friendly error messages if invalid data is detected<br />
-Conversion: Converts each valid 8-bit binary segment to its corresponding ASCII character<br />
-🔹 Function: main()<br />
-Interactive CLI: Allows users to input binary data continuously<br />
-Exit Command: Typing 'exit' cleanly ends the program<br />
-Error Handling: Catches interruptions (Ctrl+C) and provides a friendly exit message<br />
-# 🔌 Integration with xterm.js
-UI Compatibility: This script is designed to be easily integrated with xterm.js from script.js with style.css<br />
-Backend Usage: Call the binary_to_text() function with user input from the frontend<br />
-
-# index.html script.js style.css
-are standalone and seperate from the python version
-
-
-🔎 Example Inputs and Outputs
-✅ Valid Input:
-```text
-Input: 01001000 01100101 01101100 01101100 01101111
-Output: ✅ Decoded Text: Hello
-⚠️ Invalid Input (Non-Binary Character):
+```txt
+.
+├── index.html          # Browser UI shell (loads xterm.js, hosts #xterm-container)
+├── script.js           # Terminal: commands, conversion, clipboard, cursor
+├── style.css           # Page chrome for the standalone demo
+├── text-to-binary.py   # CLI: text → binary
+├── binary-to-text.py   # CLI: binary → text
+├── README.md           # This file
+├── TECHNICAL.md        # How and why it is built this way
+└── WORDPRESS.md        # Embedding guide
 ```
 
-Input: 01001000 01100101 01101100 0110a11
-Output: ⚠️ Error: Invalid binary segment detected -> '0110a11'. Only 0 and 1 are allowed.
-⚠️ Invalid Input (Wrong Length):
-```text
-Input: 0100100 01100101 01101100
-Output: ⚠️ Error: Each binary segment must be 8 bits. Error at -> '0100100'
+The browser and Python implementations are **independent** — neither imports the
+other, and neither is built from the other. That is deliberate: the conversion is
+a handful of lines, and duplicating it keeps both halves dependency-free.
+[TECHNICAL.md](TECHNICAL.md) explains the trade in full, including the character-set
+caveat above U+00FF.
+
+## Using the functions directly
+
+```python
+from importlib import import_module
+b2t = import_module('binary-to-text')
+b2t.binary_to_text("01001000 01101001")     # 'Hi'
 ```
-📜 License CC0 1.0 Universal<br />
-binary-to-text (c) Gregory L. Magnusson CC0 1.0 Universal License. Feel free to modify and distribute.
 
-🔧 Built for Developers
-💡 Designed for Simplicity
-🔒 Powered by Logic
+```js
+textToBinary("Hi");                    // '01001000 01101001'
+binaryToText("01001000 01101001");     // 'Hi'
+```
 
-# 🌐 Live in WordPress (reference installation)
+Both pure, both terminal-independent.
+
+## Live in WordPress (reference installation)
 
 Both converters run live inside a WordPress post on rage.pythai.net, published by mindX's AuthorAgent:
 **[Professor Codephreak Does It Again: a Binary Clock and a Text ↔ Binary Converter for the Curious Beginner](https://rage.pythai.net/professor-codephreak-binary-clock-binarytotext/)** (post 1408).
@@ -169,11 +182,22 @@ The post loads `script.js` unmodified from this repository through the jsDelivr 
 <script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
 ```
 
-Notes for WordPress:
+Essentials:
 
-* `script.js` expects an element with `id="xterm-container"` to exist **before** the script tag runs, and a global `Terminal` from xterm.js — keep the order above.
-* `style.css` is not needed; the post wraps the container in its own bordered `<div>` (green-on-dark, matching the original).
-* The terminal reads keys via `term.onKey`, which mobile soft keyboards may not drive; the post adds a plain two-textarea fallback using the same 8-bit rule (`charCodeAt(0).toString(2).padStart(8,'0')` / strict 8-bit validation on decode).
-* `wpautop` leaves `<script>`/`<div>` alone; use `<div>` not `<span>` for block elements.
+* **Order is fixed:** container → xterm.js → `script.js`. The script runs on load and needs both the global `Terminal` and `id="xterm-container"` to exist already. A missing container is the usual cause of "the converter disappeared".
+* **Give the container a height**, or it collapses to nothing.
+* `style.css` is not needed — wrap the container in your own bordered `<div>` for the green terminal frame.
+* Soft keyboards may not drive `term.onKey`; the reference post adds a plain two-textarea fallback using the same 8-bit rule.
 
-Companion: [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — the same 8-bit dialect shown as a live 3D clock, embedded in the same post.
+**[WORDPRESS.md](WORDPRESS.md) has the full guide** — `unfiltered_html` and KSES, `wpautop`, embedding the BinaryClock widgets alongside this terminal, pinning a commit so a push can't change your published page, verification snippets, and a troubleshooting table.
+
+Companion: [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock) — the same 8-bit dialect as a live 3D clock, embedded in the same post.
+
+---
+
+## Author & License
+
+**binary-to-text** © Gregory L. Magnusson — [CC0 1.0 Universal](LICENSE). Free to
+modify and distribute.
+
+🔧 Built for developers · 💡 designed for simplicity · 🔒 powered by logic
