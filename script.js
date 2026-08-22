@@ -14,39 +14,47 @@ term.open(document.getElementById('xterm-container'));
 let history = [];
 let historyIndex = -1;
 
-// Welcome Message
+// Welcome Message (the caller draws the prompt, so it always comes last)
 const showWelcomeMessage = () => {
     term.writeln("Text ↔ Binary Converter");
     term.writeln("Type 'text2bin yourtexthere' to convert text to binary.");
     term.writeln("Type 'bin2text putbinaryhere' to convert binary to text.");
     term.writeln("Type 'help' for available commands, 'exit' to clear the screen.");
     term.writeln("---------------------------------------------------");
-    term.prompt();
 };
 
 term.prompt = () => term.write('\r\n> ');
 
+// Clear through the write queue, not via term.reset(): reset() runs immediately
+// while already-echoed keystrokes are still queued, so they reappear under the
+// fresh banner. ESC[2J wipes the screen, ESC[3J the scrollback, ESC[H homes.
+const clearScreen = () => term.write('\x1b[2J\x1b[3J\x1b[H');
+
 let commandBuffer = "";
+let busy = false;   // a conversion is running: ignore keys so output can't be corrupted
 
 // Auto-scroll Terminal
 function autoScroll() {
     term.scrollToBottom();
 }
 
-// Loading Animation
+// Loading Animation — runs on its own line and erases itself, so whatever the
+// command prints afterwards starts on a clean line of its own.
 function showLoading(callback) {
     let dots = 0;
+    term.write("\r\n");
     const loadingInterval = setInterval(() => {
         if (dots < 3) {
             term.write(".");
             dots++;
         } else {
-            term.write("\b\b\b   \b\b\b");
+            term.write("\x1b[2K\r");   // clear the line, back to column 0
             dots = 0;
         }
     }, 300);
     setTimeout(() => {
         clearInterval(loadingInterval);
+        term.write("\x1b[2K\r");       // wipe the dots before the result lands
         callback();
     }, 1000);
 }
@@ -56,12 +64,21 @@ term.onKey(e => {
     const char = e.key;
     const ev = e.domEvent;
 
+    if (busy) return; // a conversion is still printing; keys would land mid-output
+
     if (ev.key === 'Enter') {
-        processCommand(commandBuffer.trim());
+        const input = commandBuffer.trim();
         if (commandBuffer) history.push(commandBuffer);
         historyIndex = history.length;
         commandBuffer = "";
-        term.prompt();
+        busy = true;
+        // The prompt is drawn by the completion callback, never before it, so
+        // a slow command can't print its result on top of the next prompt.
+        processCommand(input, () => {
+            busy = false;
+            term.prompt();
+            autoScroll();
+        });
     } else if (ev.key === 'Backspace') {
         if (commandBuffer.length > 0) {
             commandBuffer = commandBuffer.slice(0, -1);
@@ -80,8 +97,10 @@ term.onKey(e => {
             replaceCommand('');
         }
     } else if (ev.ctrlKey && ev.key === 'l') {
-        term.clear();
+        clearScreen();
         showWelcomeMessage();
+        commandBuffer = "";
+        term.prompt();
     } else if (ev.key.length === 1) {
         commandBuffer += char;
         term.write(char);
@@ -94,22 +113,22 @@ function replaceCommand(newCommand) {
     commandBuffer = newCommand;
 }
 
-// Command Processor
-function processCommand(input) {
+// Command Processor. `done` is called exactly once, after the command has
+// finished printing — the caller draws the next prompt from there.
+function processCommand(input, done) {
     const [command, ...args] = input.split(" ");
     const content = args.join(" ");
 
     switch (command.toLowerCase()) {
         case 'text2bin':
-            handleTextToBinary(content);
-            break;
+            return handleTextToBinary(content, done);   // async: calls done when printed
 
         case 'bin2text':
-            handleBinaryToText(content);
-            break;
+            return handleBinaryToText(content, done);
 
         case 'help':
         case '?':
+            term.write("\r\n");
             displayHelp();
             break;
 
@@ -120,7 +139,7 @@ function processCommand(input) {
         case 'back':
         case 'clear':
         case 'cls':
-            term.clear();
+            clearScreen();
             showWelcomeMessage();
             break;
 
@@ -128,27 +147,44 @@ function processCommand(input) {
             break; // bare Enter: just a new prompt
 
         default:
+            term.write("\r\n");
             term.writeln(`⚠️ Unknown command: '${command}'`);
             term.writeln(`Type 'help' to view available commands.`);
     }
     autoScroll();
+    done();
 }
 
-// Command Handlers
-function handleTextToBinary(text) {
+// Command Handlers. Each prints its result on a line of its own, then reports
+// completion so the prompt returns underneath it.
+function handleTextToBinary(text, done) {
     if (!text) {
+        term.write("\r\n");
         term.writeln("⚠️ Please provide text to convert.");
-        return;
+        autoScroll();
+        return done();
     }
-    showLoading(() => term.writeln(`Binary: ${textToBinary(text)}`));
+    showLoading(() => {
+        term.writeln(`Binary: ${textToBinary(text)}`);
+        autoScroll();
+        done();
+    });
 }
 
-function handleBinaryToText(binary) {
+function handleBinaryToText(binary, done) {
     if (!binary) {
+        term.write("\r\n");
         term.writeln("⚠️ Please provide binary input.");
-        return;
+        autoScroll();
+        return done();
     }
-    showLoading(() => term.writeln(`Text: ${binaryToText(binary)}`));
+    showLoading(() => {
+        const result = binaryToText(binary);
+        // An error is its own message; don't label it as decoded text.
+        term.writeln(result.startsWith("⚠️") ? result : `Text: ${result}`);
+        autoScroll();
+        done();
+    });
 }
 
 function displayHelp() {
@@ -188,3 +224,4 @@ function binaryToText(binary) {
 
 // Initialize Terminal
 showWelcomeMessage();
+term.prompt();
