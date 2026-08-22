@@ -53,6 +53,48 @@ function injectStyles() {
 }
 injectStyles();
 
+// --- Fit the terminal to its container ---------------------------------
+// xterm opens at a fixed 80x24 regardless of the box it is given, so it either
+// overflows the container or leaves dead space below it — which, embedded in an
+// article, shows up as a gap between the terminal and the following paragraph.
+// Sizing the grid to the container makes the box hug the terminal exactly, so
+// the article text picks up right after it.
+
+/** Rendered cell size in CSS px, or null when xterm hasn't measured yet. */
+function cellSize() {
+    try {
+        const d = term._core._renderService.dimensions;
+        const cell = (d && d.css && d.css.cell) ? d.css.cell
+            : (d && d.actualCellWidth) ? { width: d.actualCellWidth, height: d.actualCellHeight }
+            : null;
+        if (cell && cell.width > 0 && cell.height > 0) return cell;
+    } catch (e) { /* private API moved; fall back to xterm's own sizing */ }
+    return null;
+}
+
+function fitTerminal() {
+    if (!container) return;
+    const cell = cellSize();
+    if (!cell) return;
+    const style = getComputedStyle(container);
+    const width = container.clientWidth
+        - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0);
+    const height = container.clientHeight
+        - parseFloat(style.paddingTop || 0) - parseFloat(style.paddingBottom || 0);
+    if (!(width > 0 && height > 0)) return;
+    const cols = Math.max(20, Math.floor(width / cell.width));
+    const rows = Math.max(6, Math.floor(height / cell.height));
+    if (cols !== term.cols || rows !== term.rows) {
+        try { term.resize(cols, rows); } catch (e) { /* mid-teardown */ }
+    }
+}
+
+requestAnimationFrame(fitTerminal);              // once metrics exist
+window.addEventListener('resize', fitTerminal);
+if (typeof ResizeObserver !== 'undefined') {     // container itself may change
+    new ResizeObserver(() => fitTerminal()).observe(container);
+}
+
 let lastOutput = "";   // the most recent conversion result, for COPY
 let copyBtn = null;
 

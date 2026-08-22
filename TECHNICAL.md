@@ -191,7 +191,22 @@ reporting honestly: the button reads `COPIED` on success and `CTRL+C` when the
 browser refuses. Errors never become copy targets — a failed decode clears
 `lastOutput` so the button cannot hand you an error message.
 
-### 3.8 Defensive scrolling
+### 3.8 Fitting the container
+
+xterm opens at a fixed 80×24 grid regardless of the element it is given. Embedded
+in an article that shows up as either an overflowing terminal or dead space
+between the terminal and the paragraph after it. `fitTerminal()` measures the
+rendered cell size, divides the container's content box by it, and calls
+`term.resize(cols, rows)` — so the box hugs the terminal exactly and the article
+text picks up right after it. It runs once metrics exist (`requestAnimationFrame`),
+on window `resize`, and from a `ResizeObserver` on the container.
+
+Cell metrics come from xterm's render service, which is private API; the lookup
+is wrapped and falls back to xterm's own sizing rather than throwing if it moves.
+A wider grid has a second benefit: a long result (`text2bin code is law` is 99
+characters) stops soft-wrapping.
+
+### 3.9 Defensive scrolling
 
 ```js
 function autoScroll() {
@@ -258,3 +273,5 @@ the cursor animation. The regressions worth keeping covered:
 3. `exit` leaves no keystroke residue under the banner.
 4. COPY yields exactly the result, and is withheld after an error.
 5. Focused cursor animates at 2 s; unfocused cursor does not animate.
+6. The terminal fills its container — no dead space below it, and the following
+   paragraph sits immediately after the frame.
