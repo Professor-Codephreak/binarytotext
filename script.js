@@ -154,6 +154,118 @@ async function copyLastOutput() {
     return ok;
 }
 
+// --- The plain-box interface --------------------------------------------
+// A second, independent way to use the same tool: two textareas and one button,
+// for phones (where a soft keyboard may not drive term.onKey) and for anyone
+// who would rather press a button than type a command.
+//
+// Deliberately NOT wired to the terminal. They share the conversion functions —
+// same tool — but neither writes into the other's surface, so each interface
+// stands on its own and nothing surprises you by changing when you weren't
+// looking at it.
+//
+// Fields are found by data attribute (the documented convention), by id, or by
+// the reference installation's ids — so an existing page is wired without edit.
+// They are resolved on demand because the markup usually comes *after* this
+// script in the document.
+function companionFields() {
+    const q = (sel) => document.querySelector(sel);
+    return {
+        text: q('[data-bt-text]') || q('#bt-text') || q('#rage-txt'),
+        binary: q('[data-bt-binary]') || q('#bt-binary') || q('#rage-bin'),
+        flip: q('[data-bt-flip]'),
+        encode: q('[data-bt-encode]'),
+        decode: q('[data-bt-decode]'),
+        message: q('[data-bt-message]') || q('#bt-message') || q('#rage-b2t-msg')
+    };
+}
+
+// One button that flips: press it to turn the text into binary, press it again
+// to turn that binary back into text. The label always names what the next
+// press will do, so the control explains itself.
+const FLIP_LABELS = { text2bin: 'TEXT \u2192 BINARY \u2193', bin2text: 'BINARY \u2192 TEXT \u2191' };
+let flipDirection = 'text2bin';
+
+function wireFlipButton() {
+    const btn = companionFields().flip;
+    if (!btn || btn._btWired) return;
+    btn._btWired = true;
+
+    const relabel = () => {
+        const custom = flipDirection === 'text2bin' ? btn.dataset.labelEncode : btn.dataset.labelDecode;
+        btn.textContent = custom || FLIP_LABELS[flipDirection];
+        btn.setAttribute('aria-label', btn.textContent);
+    };
+    relabel();
+
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const f = companionFields();
+        if (!f.text || !f.binary) return;
+
+        if (flipDirection === 'text2bin') {
+            if (f.message) f.message.textContent = '';
+            f.binary.value = textToBinary(f.text.value);
+            setLastOutput(f.binary.value);
+            flipDirection = 'bin2text';
+        } else {
+            const result = binaryToText(f.binary.value);
+            if (result.startsWith('\u26a0\ufe0f')) {
+                // Bad binary: report it and stay pointed the same way, so the
+                // next press retries the decode rather than overwriting it.
+                if (f.message) f.message.textContent = result;
+                setLastOutput('');
+                return;
+            }
+            if (f.message) f.message.textContent = '';
+            f.text.value = result;
+            setLastOutput(result);
+            flipDirection = 'text2bin';
+        }
+        relabel();
+    });
+}
+
+/** Wire companion buttons to the terminal's own conversion functions. */
+function wireCompanionButtons() {
+    wireFlipButton();
+    const f = companionFields();
+    if (f.encode && !f.encode._btWired) {
+        f.encode._btWired = true;
+        f.encode.addEventListener('click', (e) => {
+            e.preventDefault();
+            const g = companionFields();
+            if (!g.text || !g.binary) return;
+            if (g.message) g.message.textContent = '';
+            g.binary.value = textToBinary(g.text.value);
+            setLastOutput(g.binary.value);   // the COPY button follows the boxes too
+        });
+    }
+    if (f.decode && !f.decode._btWired) {
+        f.decode._btWired = true;
+        f.decode.addEventListener('click', (e) => {
+            e.preventDefault();
+            const g = companionFields();
+            if (!g.text || !g.binary) return;
+            const result = binaryToText(g.binary.value);
+            if (result.startsWith('⚠️')) {
+                if (g.message) g.message.textContent = result;
+                setLastOutput('');
+                return;
+            }
+            if (g.message) g.message.textContent = '';
+            g.text.value = result;
+            setLastOutput(result);
+        });
+    }
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireCompanionButtons, { once: true });
+} else {
+    wireCompanionButtons();
+}
+
 // Command History
 let history = [];
 let historyIndex = -1;

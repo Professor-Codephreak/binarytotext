@@ -267,6 +267,31 @@ the bug rather than a simulation of it: `as32(2147483647 + 1)` really does yield
 `-2147483648`. That makes the demonstration honest — the reader is watching the
 same truncation a C `int32_t` performs, in their own browser.
 
+## 4b. Two interfaces, deliberately unconnected
+
+`script.js` exposes the same conversion functions through two surfaces: the
+terminal, and a pair of textareas driven by one flip button. They share the
+implementation and the error text — one tool — but **neither writes into the
+other**.
+
+That separation is a design decision, not an omission. Connecting them was tried
+and reverted: a UI that mutates while you are looking at a different part of the
+page is startling, and it couples the fallback to the thing it is a fallback
+*for*. The boxes exist precisely for the cases where the terminal cannot work —
+an old browser, a restrictive CSP, a phone keyboard that does not drive
+`term.onKey` — and a fallback that depends on the primary is not a fallback.
+
+Fields are located by data attribute (`data-bt-text`, `data-bt-binary`,
+`data-bt-flip`, `data-bt-message`), falling back to `#bt-*` ids and then to the
+reference installation's `#rage-*` ids, so an existing page is wired without an
+edit. Lookup is lazy, because the markup normally appears *after* the script in
+the document.
+
+The flip button holds a direction and relabels itself with what the next press
+will do. On a decode error it reports and **holds** its direction, so the next
+press retries the decode rather than silently overwriting the input the reader
+was trying to fix.
+
 ## 5. Extending
 
 * **Different grouping** (nibbles, 16-bit words): change the pad width in

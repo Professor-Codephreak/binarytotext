@@ -189,7 +189,79 @@ check the console before blaming your embed.
 
 ---
 
-## 6. A Year 2038 teaching embed
+## 6. Loading from the CDN — every example
+
+Every file in both repositories is served straight from GitHub by jsDelivr. The
+URL shape is always the same:
+
+```
+https://cdn.jsdelivr.net/gh/<user>/<repo>@<ref>/<path>
+```
+
+`<ref>` is a branch (`main`), a tag, or a commit SHA. Complete list of what you
+can load:
+
+### This repository — the converter
+
+```html
+<!-- the terminal implementation (also powers the plain boxes) -->
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
+
+<!-- optional page chrome for a standalone page; not needed for an embed -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/style.css">
+
+<!-- xterm.js, from npm rather than GitHub — required by the terminal only -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+```
+
+### The companion repository — the clock
+
+```html
+<!-- the clock widget -->
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-clock.js"></script>
+<binary-clock storage-key="my-post" scale="37" dock="right"></binary-clock>
+
+<!-- the widget-style converter (SWAP toggle, no xterm dependency) -->
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-converter.js"></script>
+<binary-converter storage-key="my-post" scale="16" x="24" y="420"></binary-converter>
+
+<!-- artwork: a field of 1s and 0s repeating a message in 8-bit binary -->
+<img src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-field-og.png" alt="Binary field">
+```
+
+Artwork sizes: `binary-field.png` (1920×520 hero), `binary-field-og.png`
+(1200×630, featured image), `binary-field-card.png` (1200×675, Twitter/X card),
+`binary-field-gold.png` (cypherpunk-gold variant).
+
+### The four combinations
+
+| You want | Load |
+| :--- | :--- |
+| Terminal only | xterm CSS + xterm JS + `script.js`, and a `#xterm-container` |
+| Plain boxes only | `script.js`, and elements carrying `data-bt-text` / `data-bt-binary` / `data-bt-flip` |
+| Both surfaces | Everything above — one `script.js` powers both ([`embed.html`](embed.html)) |
+| Clock as well | Add `binary-clock.js` and one `<binary-clock>` element |
+
+### Pinning and purging
+
+```html
+<!-- moves when the author pushes; cached by jsDelivr for hours -->
+@main/script.js
+
+<!-- frozen for good; served immediately, never changes under you -->
+@5541625/script.js
+```
+
+Purge a branch URL after a push (best-effort, and it can lag):
+
+```
+https://purge.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js
+```
+
+---
+
+## 6a. A Year 2038 teaching embed
 
 The terminal answers `epoch` (or `y2038`) with the current Unix count, its 32-bit
 word, the sign bit, the exact overflow moment, the wrap back to 1901, and the
@@ -208,6 +280,51 @@ Pair it with the clock's `BLK` panel, which renders the same word live with bit
 <script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-clock.js"></script>
 <binary-clock storage-key="y2038-post" scale="37" dock="right"></binary-clock>
 ```
+
+---
+
+## 6b. Lesson — embedding, and the methods available
+
+*Ten minutes. The concept is worth more than the snippet.*
+
+1. **Paste the whole embed.** Copy [`embed.html`](embed.html) into a Custom HTML
+   block and publish. Two interfaces appear: a terminal and a pair of plain
+   boxes with a flip button.
+2. **Take one away.** Delete the terminal block. The boxes still work — they
+   need only `script.js` and their data attributes. Delete the boxes instead and
+   the terminal still works. Neither depends on the other.
+3. **Move one.** Put the boxes at the top of the post and the terminal at the
+   bottom. Both still work: nothing depends on document order except the
+   terminal's own container (§2.2).
+4. **Freeze it.** Change `@main` to a commit SHA. Reload. Nothing looks
+   different — and now nothing can change without your say-so.
+5. **Break it deliberately.** Remove `id="xterm-container"` and reload. The
+   terminal renders nowhere and the console is quiet. Put it back.
+
+**Concept.** Embedding is a choice about *who controls the code your readers
+run*, and the methods differ mainly in where that control sits:
+
+| Method | Who controls the code | Updates | Cost |
+| :--- | :--- | :--- | :--- |
+| **CDN, branch ref** (`@main`) | The repository author | Automatic, whenever they push — and cached for hours | Zero setup; your page can change without you |
+| **CDN, pinned commit** (`@5541625`) | You, at paste time | Never, until you edit the post | Zero setup; you must revisit to get fixes |
+| **Self-hosted** (Media Library, theme) | You, entirely | Manual re-upload | Survives a CDN outage; you own the maintenance |
+| **Plugin / shortcode** | The plugin author | With the plugin | Adds a dependency and an update surface to your site |
+
+A branch ref is a standing invitation for someone else's future decisions to
+appear on your page. That is exactly right for a reference installation
+demonstrating the current tool, and exactly wrong for a page you need to be
+stable — an archived tutorial, a paid course, anything you will not revisit. Pin
+those. The same reasoning applies to every `<script src>` you have ever pasted
+from a third party; this pair of tools simply makes the choice legible, because
+the whole implementation is two small files you can read.
+
+The second concept is **graceful degradation**. The terminal needs xterm.js, a
+container element, and a keyboard that reaches it. The boxes need none of those.
+That is why they are separate surfaces rather than one connected UI: when the
+terminal cannot work — an old browser, a locked-down CSP, a phone keyboard that
+does not drive `term.onKey` — the boxes are unaffected, because they were never
+depending on it.
 
 ---
 

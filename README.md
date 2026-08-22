@@ -173,6 +173,69 @@ The companion [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock)
 shows the same word live: its `BLK` panel renders the epoch as 32 bits with the
 sign bit in amber and the remaining headroom counted beside it.
 
+## Two interfaces, one tool
+
+The same conversion functions are reachable two ways, and they are deliberately
+**separate surfaces** — neither writes into the other, so nothing changes while
+you are looking somewhere else:
+
+| | Terminal | Plain boxes |
+| :--- | :--- | :--- |
+| Use it by | Typing commands | Pressing one button |
+| Needs | xterm.js, a container, a keyboard that reaches it | Nothing but `script.js` |
+| Good for | Exploring, history, `epoch`, `help` | Phones, quick one-offs, soft keyboards |
+
+The plain-box interface is two textareas and a **flip button** that alternates
+direction, labelled with what the next press will do:
+
+```
+TEXT → BINARY ↓      press → the binary box fills
+BINARY → TEXT ↑      press → the text box fills
+```
+
+It is pure markup — the button, the fields and the error line are found by data
+attribute, so no inline JavaScript is needed:
+
+```html
+<textarea data-bt-text rows="2">Hello</textarea>
+<button type="button" data-bt-flip>TEXT → BINARY ↓</button>
+<textarea data-bt-binary rows="3">01001000 01100101 01101100 01101100 01101111</textarea>
+<div data-bt-message></div>
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
+```
+
+Either surface works on its own. [`embed.html`](embed.html) is a ready-to-paste
+block containing both — drop it into a WordPress Custom HTML block or any web
+page; see [WORDPRESS.md](WORDPRESS.md).
+
+## Lesson &mdash; what a character actually is
+
+*Five minutes, this tool only.*
+
+1. In the terminal, type `text2bin A`. You get `01000001`. Read it right to left
+   (1, 2, 4, 8, 16, 32, 64, 128): that is **65**.
+2. Type `text2bin a`. You get `01100001` — **97**.
+3. Put the two side by side. Exactly one bit differs, in the 32s column:
+
+   ```
+   A  01000001
+   a  01100001
+         ^ this bit, worth 32
+   ```
+4. Type `bin2text 01001000 01101001` and read what comes back.
+5. Now build a byte by hand — pick positions that add to 66 — and decode it.
+   Check yourself: you should get `B`.
+
+**Concept.** Characters are numbers. A byte holds a number from 0 to 255; a
+*character set* is an agreement about which number stands for which symbol, and
+ASCII is the agreement almost everything inherited. Case is not a property of a
+letter in that scheme — it is a single bit, the 32s column, which is why `A` and
+`a` sit exactly 32 apart and why the difference between shouting and not is one
+lamp on a panel. The bits carry no opinion about this. `01000001` is 65, and it
+is `A`, and it is a shade of dark red, and it is a machine instruction, depending
+entirely on what is agreed to be reading it. Meaning lives in the interpretation,
+not in the bits.
+
 ## Files
 
 ```txt

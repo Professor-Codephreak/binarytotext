@@ -1,0 +1,60 @@
+<!--
+  Text ↔ Binary Converter — a drop-in embed.
+
+  Paste this whole block into a WordPress Custom HTML block, or into any web
+  page. No plugin, no hosting, no build step, no inline JavaScript: everything
+  loads from the jsDelivr CDN and is wired by data attributes.
+
+  ONE TOOL, TWO INTERFACES. Both run the same conversion functions and report
+  the same errors, but they are separate surfaces — neither writes into the
+  other, so nothing changes while you are looking somewhere else:
+
+    1. TERMINAL — type `text2bin hello`, `bin2text 01001000`, `help`, `epoch`.
+       Command history on the arrow keys, Ctrl+L clears, COPY takes the result.
+    2. PLAIN BOXES — two fields and one flip button, for phones (where a soft
+       keyboard may not reach the terminal) and for anyone who prefers pressing
+       a button to typing a command.
+
+  Use either block on its own; they do not depend on each other. The terminal
+  needs the <div id="xterm-container"> and the two script tags; the boxes need
+  only the data attributes and script.js.
+
+  Pin @main to a commit (e.g. @5541625) if you want the embed frozen.
+  Source: https://github.com/Professor-Codephreak/binarytotext
+-->
+
+<!-- ─── 1. TERMINAL ─────────────────────────────────────────────────── -->
+<div style="border:2px solid #00ff00;border-radius:5px;box-shadow:0 0 15px rgba(0,255,0,.5);background:#0a0a0a;padding:8px;margin:1.5em 0;font-family:'Courier New',Courier,monospace;">
+  <div style="color:#00ff00;text-align:center;margin:0 0 6px;font-size:.95em;">
+    Text &harr; Binary Converter &middot; <strong>terminal</strong> &mdash; type <code style="color:#aaffaa">help</code> &middot; click inside to focus
+  </div>
+  <div id="xterm-container" style="width:100%;height:300px;"></div>
+</div>
+
+<!-- ─── 2. PLAIN BOXES — the same tool, a different interface ───────── -->
+<div style="border:1px dashed #00aa00;border-radius:5px;background:#0d130d;padding:12px;margin:1.5em 0;font-family:'Courier New',Courier,monospace;">
+  <div style="color:#00aa00;margin:0 0 10px;font-size:.9em;letter-spacing:1px;">
+    Text &harr; Binary Converter &middot; <strong>plain boxes</strong> &mdash; same 8-bit rule, no typing required
+  </div>
+
+  <label style="color:#00cc00;display:block;margin-bottom:8px;">Text
+    <textarea data-bt-text rows="2" spellcheck="false"
+      style="width:100%;background:#1e1e1e;color:#00ff00;border:1px solid #005000;border-radius:3px;font-family:inherit;padding:4px;">Hello</textarea>
+  </label>
+
+  <div style="text-align:center;margin:10px 0;">
+    <button type="button" data-bt-flip
+      style="background:#003000;color:#00ff00;border:1px solid #00ff00;border-radius:3px;padding:6px 18px;cursor:pointer;font-family:inherit;font-size:1em;letter-spacing:1px;">TEXT &rarr; BINARY &darr;</button>
+  </div>
+
+  <label style="color:#00cc00;display:block;">Binary (8 bits per character, space-separated)
+    <textarea data-bt-binary rows="3" spellcheck="false"
+      style="width:100%;background:#1e1e1e;color:#00ff00;border:1px solid #005000;border-radius:3px;font-family:inherit;padding:4px;">01001000 01100101 01101100 01101100 01101111</textarea>
+  </label>
+
+  <div data-bt-message style="color:#ff8080;min-height:1.2em;font-size:.9em;margin-top:6px;"></div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
