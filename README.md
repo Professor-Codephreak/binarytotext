@@ -279,7 +279,7 @@ Both converters run live inside a WordPress post on rage.pythai.net, published b
 The post loads `script.js` unmodified from this repository through the jsDelivr CDN, alongside xterm.js. This is the exact markup running on that page — paste it into any WordPress post/page whose author has `unfiltered_html` (or a Custom HTML block):
 
 ```html
-<div id="xterm-container" style="width:100%;height:360px;"></div>
+<div id="xterm-container" style="width:100%;height:480px;overflow:hidden;"></div>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
 <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
