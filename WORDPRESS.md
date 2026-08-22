@@ -177,12 +177,34 @@ never change under you because someone pushed to `main`.
 
 A host theme's own handlers run alongside the widgets. On the reference install,
 the theme's jQuery throws inside the scroll path; the converter now tolerates
-that (see TECHNICAL.md §3.8), but if you are integrating a different widget,
+that (see TECHNICAL.md §3.9), but if you are integrating a different widget,
 check the console before blaming your embed.
 
 ---
 
-## 6. Verifying an install
+## 6. A Year 2038 teaching embed
+
+The terminal answers `epoch` (or `y2038`) with the current Unix count, its 32-bit
+word, the sign bit, the exact overflow moment, the wrap back to 1901, and the
+one-line fix — copyable with the COPY button. In a post about Y2038 that is one
+sentence of instruction ("type `epoch`") instead of a screenshot that goes stale.
+
+Pair it with the clock's `BLK` panel, which renders the same word live with bit
+31 highlighted, and the reader can watch the number the problem is about:
+
+```html
+<div id="xterm-container" style="width:100%;height:360px;"></div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.css">
+<script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/binarytotext@main/script.js"></script>
+
+<script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-clock.js"></script>
+<binary-clock storage-key="y2038-post" scale="37" dock="right"></binary-clock>
+```
+
+---
+
+## 7. Verifying an install
 
 From the browser console on the published page:
 
@@ -208,7 +230,7 @@ only receives keys when focused.
 
 ---
 
-## 7. Troubleshooting
+## 8. Troubleshooting
 
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
@@ -222,7 +244,7 @@ only receives keys when focused.
 
 ---
 
-## 8. Self-hosting instead of the CDN
+## 9. Self-hosting instead of the CDN
 
 Upload `script.js` (and `binary-clock.js`) to the Media Library or your theme
 directory and point the `src` at them:

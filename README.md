@@ -133,6 +133,46 @@ Details worth knowing:
 * **Input is locked while a conversion runs**, so keystrokes can't land in the
   middle of output.
 
+## The Year 2038 problem, in one command
+
+```
+> epoch
+Unix epoch  : 1787372528
+32-bit word : 01101010 10001001 00100011 11110000
+sign bit    : 0   (bit 31 — the one 2038 consumes)
+overflows   : 2038-01-19T03:14:07Z  (11y 150d away)
+the bug     : as32(2147483647 + 1) = -2147483648  → 1901-12-13T20:45:52Z
+the fix     : as64(seconds) = BigInt — 64 bits outlast the Sun
+```
+
+Unix time counts seconds since 1 January 1970. Held in a **signed** 32-bit
+integer, one bit pays for the sign and the remaining 31 run out at
+**03:14:07 UTC on 19 January 2038**; the next second claims bit 31 and the value
+reads as 13 December 1901. Nothing crashes — the count just becomes a large
+negative number, and everything that trusted it starts reasoning about the past.
+Y2K was a base-10 shortage of digits; this is a base-2 shortage of bits, which is
+why a binary tool is the natural place to look at it.
+
+The bug and the fix are each one line, in the same spirit as `text2bin` and
+`bin2text`:
+
+```js
+const as32 = (seconds) => seconds | 0;      // the bug: signed 32-bit truncation
+const as64 = (seconds) => BigInt(seconds);  // the fix: a count that cannot run out
+```
+
+Widening the type is the whole repair.
+[64-bit computing](https://en.wikipedia.org/wiki/64-bit_computing) gives a signed
+integer ±9.2 × 10¹⁸ seconds — about 292 billion years either side of the epoch.
+Modern 64-bit kernels already store `time_t` that way; what remains is 32-bit
+embedded systems, on-disk and on-wire formats that froze a 32-bit field, and
+database columns sized in the 1990s. Migration problems, not mathematics
+problems.
+
+The companion [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock)
+shows the same word live: its `BLK` panel renders the epoch as 32 bits with the
+sign bit in amber and the remaining headroom counted beside it.
+
 ## Files
 
 ```txt

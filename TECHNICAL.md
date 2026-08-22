@@ -234,6 +234,7 @@ state.
 | :--- | :--- |
 | `text2bin <text>` | Encode; result on its own line; offers COPY |
 | `bin2text <binary>` | Decode; validates each group; errors are not copyable |
+| `epoch` / `y2038` | Unix time now, as the 32-bit word that overflows in 2038 |
 | `copy` / `yank` | Copy the last result to the clipboard |
 | `help` / `?` | Command list |
 | `exit` / `quit` / `q` / `back` / `clear` / `cls` | Clear the screen back to a fresh prompt |
@@ -246,6 +247,25 @@ asynchronous ones `return` after arranging for `done()` to fire in their
 callback.
 
 ---
+
+## 4a. Year 2038
+
+`epochReport()` exists because the Y2038 problem is a *representation* problem,
+and this is a representation tool. It prints the live count, the 32-bit word,
+which bit is the sign bit, the exact overflow instant, the value it wraps to, and
+the fix — all derived, never hardcoded, so the countdown is always current.
+
+The two functions it demonstrates are deliberately one line each:
+
+```js
+const as32 = (seconds) => seconds | 0;      // the bug
+const as64 = (seconds) => BigInt(seconds);  // the fix
+```
+
+`|` coerces to a signed 32-bit integer in JavaScript, which is why `as32` *is*
+the bug rather than a simulation of it: `as32(2147483647 + 1)` really does yield
+`-2147483648`. That makes the demonstration honest — the reader is watching the
+same truncation a C `int32_t` performs, in their own browser.
 
 ## 5. Extending
 

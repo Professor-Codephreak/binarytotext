@@ -277,6 +277,13 @@ function processCommand(input, done) {
         case 'bin2text':
             return handleBinaryToText(content, done);
 
+        case 'epoch':
+        case 'y2038':
+            term.write("\r\n");
+            epochReport().forEach((line) => term.writeln(line));
+            setLastOutput(epochReport().join("\n"));
+            break;
+
         case 'copy':
         case 'yank':
             term.write("\r\n");
@@ -368,11 +375,42 @@ function displayHelp() {
     term.writeln("Commands:");
     term.writeln("  text2bin <text>   → Convert text to binary");
     term.writeln("  bin2text <binary> → Convert binary to text");
+    term.writeln("  epoch / y2038     → Unix time now, as the 32-bit word that overflows in 2038");
     term.writeln("  copy              → Copy the last result (or click COPY)");
     term.writeln("  help / ?          → Show this help");
     term.writeln("  exit / q / clear  → Leave help, clear the screen (or Ctrl+L)");
     term.writeln("");
     term.writeln("Type 'exit' to leave help and get a clean prompt.");
+}
+
+// --- Year 2038 ------------------------------------------------------------
+// Unix time is seconds since 1970-01-01. Stored in a *signed* 32-bit integer,
+// the count reaches 0111…1 at 03:14:07 UTC on 19 January 2038; the next second
+// claims bit 31 — the sign bit — and the value reads as 1901-12-13. Same shape
+// of failure as Y2K, but in base 2 rather than base 10.
+const Y2038_LIMIT = 2147483647;
+
+/** The bug, in one line: signed 32-bit truncation. */
+const as32 = (seconds) => seconds | 0;
+
+/** The fix, in one line: count in a type that cannot run out. */
+const as64 = (seconds) => BigInt(seconds);
+
+function epochReport() {
+    const now = Math.floor(Date.now() / 1000);
+    const word = now.toString(2).padStart(32, '0').replace(/(.{8})(?=.)/g, '$1 ');
+    const left = Y2038_LIMIT - now;
+    const years = Math.floor(left / 31556952);
+    const days = Math.floor((left % 31556952) / 86400);
+    const iso = (s) => new Date(s * 1000).toISOString().replace('.000Z', 'Z');
+    return [
+        `Unix epoch  : ${now}`,
+        `32-bit word : ${word}`,
+        `sign bit    : ${(now >>> 31) & 1}   (bit 31 — the one 2038 consumes)`,
+        `overflows   : ${iso(Y2038_LIMIT)}  (${years}y ${days}d away)`,
+        `the bug     : as32(${Y2038_LIMIT} + 1) = ${as32(Y2038_LIMIT + 1)}  → ${iso(as32(Y2038_LIMIT + 1))}`,
+        `the fix     : as64(seconds) = BigInt — 64 bits outlast the Sun`
+    ];
 }
 
 // Text to Binary
