@@ -25,10 +25,14 @@ step, nothing uploaded to your server:
 
 <!-- Binary clock: one script, one element -->
 <script src="https://cdn.jsdelivr.net/gh/Professor-Codephreak/BinaryClock@main/binary-clock.js"></script>
-<binary-clock storage-key="my-post"></binary-clock>
+<binary-clock storage-key="my-post" scale="37" dock="right"></binary-clock>
 ```
 
-That is the whole integration. The rest of this document explains each line.
+That is the whole integration. `dock="right"` puts the clock in **landing
+mode** — centred as the page's opening feature, then tucked into the right
+margin once the reader scrolls into the article, so it never covers the text.
+Drop `dock` and `scale` for a plain clock that stays where it is placed. The
+rest of this document explains each line.
 
 ---
 
@@ -100,14 +104,17 @@ first conversion; no markup needed for it.
 ## 4. Anatomy of the clock block
 
 ```html
-<binary-clock storage-key="my-post"></binary-clock>
+<binary-clock storage-key="my-post" scale="37" dock="right"></binary-clock>
 ```
 
 | Attribute | Why you would set it |
 | :--- | :--- |
 | `storage-key` | Namespaces the saved position/size/mode in `localStorage`. Give each post its own so a reader's placement on one page doesn't move the clock on another. |
-| `scale` | Base font size in px (12–64). **Omit it for the regular size**; setting `scale="16"` yields a deliberately small clock. |
-| `x`, `y` | Initial position. Omit to centre it. |
+| `scale` | Base font size in px (12–64). Omit for the regular size; `scale="37"` ≈ 512px wide, which matches a typical logo or hero image. |
+| `dock` | `right` or `left` — landing mode: centred on arrival, docked to that margin once the reader scrolls. |
+| `landing-top` | Space reserved above the landing position for your heading (default 96px). |
+| `dock-scale` | Size while docked (default 16). |
+| `x`, `y` | Initial position. Omit to centre it — and omit with `dock`, which places the clock itself. |
 | `display-mode`, `hour-mode`, `date-mode`, `theme` | First-run defaults; the reader's own toggles win afterwards. |
 
 Full attribute list: the BinaryClock README.
