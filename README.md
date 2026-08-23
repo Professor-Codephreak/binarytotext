@@ -8,6 +8,9 @@ Hello  ⇄  01001000 01100101 01101100 01101100 01101111
 
 Two independent implementations of one encoding: a browser terminal built on [xterm.js](https://xtermjs.org/), and a pair of Python CLIs that need nothing but Python 3. No build step, no packages, no framework.
 
+**Live: [binaryclock.pythai.net](https://binaryclock.pythai.net/)** — the converter running beside its companion [BinaryClock](https://github.com/Professor-Codephreak/BinaryClock), which reads the clock in the same 8-bit dialect.
+**In an article: [Professor Codephreak Does It Again](https://rage.pythai.net/professor-codephreak-binary-clock-binarytotext/)** on rage.pythai.net — both tools explained and embedded live in a WordPress post.
+
 ---
 
 ### Documentation
